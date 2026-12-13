@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - name: 安装依赖并生成安卓工程
         run: |
-          npm install
+          npm install --no-audit --no-fund
           npx cap add android
       - name: 编译 Debug APK
         run: |
@@ -31,3 +31,4 @@ jobs:
         with:
           name: voice-ops-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
