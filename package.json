@@ -1,0 +1,11 @@
+{
+  "name": "voice-ops-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "语音操作台 · 说话操控电脑",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

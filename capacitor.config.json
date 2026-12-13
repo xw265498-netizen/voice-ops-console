@@ -1,0 +1,7 @@
+{
+  "appId": "com.voiceops.console",
+  "appName": "语音操作台",
+  "webDir": "docs",
+  "android": { "allowMixedContent": true },
+  "server": { "androidScheme": "https" }
+}
