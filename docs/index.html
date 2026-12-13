@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#F5F5F7" />
+<title>语音操作台</title>
+<style>
+:root{
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
+  --color-bg-base:#F5F5F7; --color-bg-surface:#FFFFFF; --color-bg-glass:rgba(255,255,255,.78);
+  --color-text-primary:#1D1D1F; --color-text-secondary:#86868B; --color-text-tertiary:#B0B0B5;
+  --color-accent:#007AFF; --color-danger:#FF3B30; --color-success:#34C759; --color-warn:#FF9F0A;
+  --radius-sm:12px; --radius-md:16px; --radius-lg:24px;
+  --border-hairline:1px solid rgba(0,0,0,.06);
+  --shadow-ambient:0 8px 24px rgba(0,0,0,.04),0 2px 6px rgba(0,0,0,.02);
+  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  --ease-spring:cubic-bezier(0.22,1,0.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--color-bg-base);color:var(--color-text-primary);font-family:var(--font-sans);
+  display:flex;flex-direction:column;overflow:hidden;font-size:15px;line-height:1.5}
+header{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-4) var(--space-5);
+  background:var(--color-bg-glass);backdrop-filter:saturate(180%) blur(20px);border-bottom:var(--border-hairline);flex-wrap:wrap}
+h1{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:0 var(--space-2) 0 0}
+.pill{font-size:12px;color:var(--color-text-secondary);background:#fff;border:var(--border-hairline);
+  border-radius:999px;padding:var(--space-1) var(--space-3);white-space:nowrap}
+.pill.ok{color:#1a7f37}.pill.bad{color:var(--color-danger)}.pill.demo{color:var(--color-warn)}
+main{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+#feed{overflow-y:auto;padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3);scroll-behavior:smooth}
+.row{display:flex;gap:var(--space-2);align-items:flex-end}
+.row.user{justify-content:flex-end}
+.bubble{max-width:min(680px,86%);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);
+  background:var(--color-bg-surface);box-shadow:var(--shadow-ambient);border:var(--border-hairline);
+  animation:pop .28s var(--ease-spring);white-space:pre-wrap}
+.bubble.user{background:var(--color-accent);color:#fff;border:0}
+.bubble.tool{font-size:13px;color:var(--color-text-secondary);background:#FAFAFC;box-shadow:none}
+.bubble.task{border-left:3px solid var(--color-warn)}
+.bubble.err{border-left:3px solid var(--color-danger);color:#8a1f18}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+aside{border-left:var(--border-hairline);background:#FBFBFD;overflow-y:auto;padding:var(--space-4)}
+aside section{margin-bottom:var(--space-5)}
+aside h2{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--color-text-secondary);
+  text-transform:uppercase;margin:0 0 var(--space-2)}
+.item{font-size:13px;padding:var(--space-2) 0;border-bottom:1px dashed rgba(0,0,0,.06);color:var(--color-text-primary)}
+.item small{color:var(--color-text-tertiary);display:block;font-size:11.5px}
+footer{display:flex;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background:var(--color-bg-glass);backdrop-filter:blur(20px);border-top:var(--border-hairline)}
+input[type=text]{flex:1;border:var(--border-hairline);background:#fff;border-radius:var(--radius-sm);
+  padding:var(--space-3) var(--space-4);font:15px var(--font-sans);color:var(--color-text-primary);outline:none;
+  transition:border-color .22s var(--ease-spring),box-shadow .22s var(--ease-spring)}
+input[type=text]:focus{border-color:rgba(0,122,255,.45);box-shadow:0 0 0 4px rgba(0,122,255,.10)}
+button{border:0;font:15px var(--font-sans);cursor:pointer;transition:all .22s var(--ease-spring)}
+button:active{transform:scale(.97)}
+#send{background:var(--color-accent);color:#fff;border-radius:var(--radius-sm);padding:var(--space-3) var(--space-5);font-weight:600}
+#mic{width:56px;height:56px;border-radius:50%;background:#fff;border:var(--border-hairline);font-size:22px;
+  display:grid;place-items:center;box-shadow:var(--shadow-ambient)}
+#mic.rec{background:var(--color-danger);color:#fff;animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.45)}70%{box-shadow:0 0 0 16px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.skeleton{height:52px;border-radius:var(--radius-md);background:linear-gradient(90deg,#EFEFF2 25%,#F7F7FA 37%,#EFEFF2 63%);
+  background-size:400% 100%;animation:shine 1.4s infinite}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:0 0}}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:rgba(29,29,31,.88);color:#fff;font-size:13px;padding:var(--space-3) var(--space-4);border-radius:999px;
+  backdrop-filter:blur(12px);transition:all .3s var(--ease-spring);z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:var(--radius-lg);padding:0;box-shadow:0 24px 64px rgba(0,0,0,.18);max-width:92vw;width:420px}
+dialog::backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
+.dlg{padding:var(--space-6)}
+.dlg h3{margin:0 0 var(--space-3);font-size:17px}
+.dlg p{color:var(--color-text-secondary);font-size:13px;margin:0 0 var(--space-3)}
+.dlg input{width:100%}
+.dlg .btns{display:flex;gap:var(--space-2);justify-content:flex-end;margin-top:var(--space-5)}
+.dlg .btns button{padding:var(--space-2) var(--space-4);border-radius:var(--radius-sm);background:#EFEFF2}
+.dlg .btns .pri{background:var(--color-accent);color:#fff}
+@media(max-width:860px){
+  main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  aside{border-left:0;border-top:var(--border-hairline);max-height:34vh;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+  aside section{margin:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>语音操作台</h1>
+  <span class="pill" id="p-be">后端 检测中</span>
+  <span class="pill" id="p-page">页面 -</span>
+  <span class="pill" id="p-phone">电话 -</span>
+  <span class="pill" id="p-mode" style="margin-left:auto;cursor:pointer">设置</span>
+</header>
+
+<main>
+  <div id="feed">
+    <div class="row"><div class="bubble">说一句就能干。比如「打开 example.com」「读一下这页」「点击 Learn more」「输入 n8n 到 搜索框」。</div></div>
+  </div>
+  <aside>
+    <section><h2>任务</h2><div id="tasks"><div class="item">还没有任务</div></div></section>
+    <section><h2>闪信 / 外呼</h2><div id="outbox"><div class="item">空</div></div></section>
+    <section><h2>当前页面</h2><div id="pagebox" class="item">-</div></section>
+  </aside>
+</main>
+
+<footer>
+  <button id="mic" title="按一下开始说话">🎙</button>
+  <input id="text" type="text" placeholder="也可以直接打字，回车执行" autocomplete="off" />
+  <button id="send">执行</button>
+</footer>
+<div id="toast"></div>
+
+<dialog id="cfg">
+  <div class="dlg">
+    <h3>连接后端</h3>
+    <p>填语音操作台地址。本机默认 8070；经过隧道或云电脑就填隧道地址。留空表示用当前网址。</p>
+    <input id="api" type="text" placeholder="https://xxx.trycloudflare.com" />
+    <div class="btns"><button id="cancel">取消</button><button class="pri" id="save">保存</button></div>
+  </div>
+</dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const feed = $('#feed');
+const state = { api: localStorage.getItem('vo_api') || '', online: false, busy: false };
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function bubble(text, cls){
+  const row = document.createElement('div');
+  row.className = 'row' + (cls === 'user' ? ' user' : '');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (cls || '');
+  b.textContent = text;
+  row.appendChild(b); feed.appendChild(row);
+  feed.scrollTop = feed.scrollHeight;
+  return b;
+}
+function base(){
+  if (state.api) return state.api.replace(/\/$/, '');
+  return location.protocol.startsWith('http') ? location.origin : 'http://localhost:8070';
+}
+
+async function api(path, opt){
+  const r = await fetch(base() + path, Object.assign({ headers: { 'content-type': 'application/json' } }, opt || {}));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function health(){
+  try{
+    const d = await api('/api/health');
+    state.online = !!d.ok;
+    const p = $('#p-be'); p.textContent = '后端 在线'; p.className = 'pill ok';
+    $('#p-page').textContent = '页面 ' + (d.page || '空白');
+    $('#p-phone').textContent = '电话 待机';
+    return true;
+  }catch(e){
+    state.online = false;
+    const p = $('#p-be'); p.textContent = '后端 离线（演示）'; p.className = 'pill bad';
+    return false;
+  }
+}
+
+async function refreshSide(){
+  if (!state.online) return;
+  try{
+    const t = await api('/api/tasks');
+    $('#tasks').innerHTML = (t.tasks || []).slice(0, 6).map(x =>
+      `<div class="item">${x.name}<small>${x.status || '进行中'}</small></div>`
+    ).join('') || '<div class="item">还没有任务</div>';
+    const o = await api('/api/outbox');
+    $('#outbox').innerHTML = (o.items || []).slice(0, 6).map(x =>
+      `<div class="item">${x.title || ''}<small>${(x.text || '').slice(0, 80)}</small></div>`
+    ).join('') || '<div class="item">空</div>';
+  }catch(e){}
+}
+
+async function pageInfo(){
+  if (!state.online) return;
+  try{
+    const d = await api('/api/page');
+    $('#p-page').textContent = '页面 ' + (d.title || '空白');
+    $('#pagebox').innerHTML = `<div>${(d.title || '(无标题)')}</div>
+      <small>${(d.url || '').slice(0, 60)}</small>
+      <small>可点 ${((d.nodes || []).length)} 个 · 文本 ${(d.text || '').length} 字</small>`;
+  }catch(e){}
+}
+
+function demoRun(text){
+  const replies = [
+    ['打开', '已打开 https://' + ((text.split(/\s+/)[1] || 'example.com').replace(/^https?:\/\//, ''))],
+    ['读', '标题：示例页面；可点：Learn more、More information'],
+    ['点', '点了「Learn more」'],
+    ['输入', '已把内容填进去'],
+  ];
+  const hit = replies.find(([k]) => text.includes(k));
+  return hit ? hit[1] : '收到。后端没连上，现在是演示模式；点右上角「设置」填后端地址就能真干。';
+}
+
+async function send(text){
+  text = (text || '').trim();
+  if (!text || state.busy) return;
+  bubble(text, 'user');
+  $('#text').value = '';
+  state.busy = true;
+  const sk = document.createElement('div'); sk.className = 'skeleton'; feed.appendChild(sk);
+  const t0 = performance.now();
+  try{
+    let say;
+    if (state.online){
+      const r = await api('/api/say', { method: 'POST', body: JSON.stringify({ text }) });
+      say = r.say || '(没有回话)';
+      pageInfo();
+    }else{
+      await new Promise(r => setTimeout(r, 420));
+      say = demoRun(text);
+    }
+    if (performance.now() - t0 < 300) await new Promise(r => setTimeout(r, 120));
+    sk.remove(); bubble(say);
+    speak(say);
+  }catch(e){
+    sk.remove(); bubble('执行失败：' + e.message, 'err');
+    toast('后端没响应，检查地址');
+  }finally{
+    state.busy = false;
+  }
+}
+
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text.slice(0, 180));
+  u.lang = 'zh-CN'; u.rate = 1.05;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+let rec = null, recording = false;
+function toggleMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast('这个浏览器不支持语音识别，换 Chrome 或直接打字'); return; }
+  if (recording){ rec && rec.stop(); return; }
+  rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.continuous = false;
+  rec.onstart = () => { recording = true; $('#mic').classList.add('rec'); };
+  rec.onresult = (e) => { const t = e.results[0][0].transcript; send(t); };
+  rec.onerror = (e) => { toast('识别出错：' + e.error); };
+  rec.onend = () => { recording = false; $('#mic').classList.remove('rec'); };
+  rec.start();
+}
+
+$('#mic').onclick = toggleMic;
+$('#send').onclick = () => send($('#text').value);
+$('#text').addEventListener('keydown', e => { if (e.key === 'Enter') send($('#text').value); });
+$('#p-mode').onclick = () => { $('#api').value = state.api; $('#cfg').showModal(); };
+$('#cancel').onclick = () => $('#cfg').close();
+$('#save').onclick = () => {
+  state.api = $('#api').value.trim();
+  localStorage.setItem('vo_api', state.api);
+  $('#cfg').close(); health().then(refreshSide);
+};
+
+async function boot(){
+  const ok = await health();
+  if (ok){
+    try{
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const host = base().replace(/^https?:\/\//, '');
+      const ws = new WebSocket(`${proto}://${host}/ws/live`);
+      ws.onmessage = (ev) => {
+        const d = JSON.parse(ev.data);
+        if (d.type === 'hello') return;
+        if (d.tool) bubble('· ' + d.tool + ' ' + JSON.stringify(d.args || {}), 'tool');
+        if (d.type === 'task') bubble(d.text, 'task');
+      };
+    }catch(e){}
+  }
+  refreshSide(); pageInfo();
+  setInterval(() => { health().then(refreshSide); }, 15000);
+  setInterval(pageInfo, 5000);
+}
+boot();
+</script>
+</body>
+</html>
