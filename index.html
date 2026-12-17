@@ -1,46 +1,38 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>语音操作台</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>语音操作台</title>
 <style>
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#F5F5F7;color:#1D1D1F}
-header{padding:14px 18px;background:rgba(255,255,255,.8);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.06);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header{padding:14px 18px;background:rgba(255,255,255,.8);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.06);display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 h1{font-size:17px;margin:0 8px 0 0;font-weight:650}
 .pill{font-size:12px;color:#86868B;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .pill.ok{color:#1a7f37}.pill.bad{color:#FF3B30}
-#feed{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:45vh}
+#feed{padding:16px;display:flex;flex-direction:column;gap:10px;padding-bottom:110px}
 .row{display:flex}.row.user{justify-content:flex-end}
-.bubble{max-width:86%;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.04);white-space:pre-wrap;font-size:15px}
-.bubble.user{background:#007AFF;color:#fff}.bubble.err{border-left:3px solid #FF3B30}
-footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.85);backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.06)}
+.bubble{max-width:86%;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.04);white-space:pre-wrap;font-size:15px;animation:pop .2s ease}
+.bubble.user{background:#007AFF;color:#fff}.bubble.err{border-left:3px solid #FF3B30;color:#8a1f18}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.9);backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.06)}
 input{flex:1;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
 button{border:0;font-size:15px;border-radius:12px;padding:11px 18px;background:#007AFF;color:#fff;font-weight:600}
 dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,420px);box-shadow:0 24px 64px rgba(0,0,0,.18)}
-input.full{width:100%;margin-bottom:8px}
-</style>
-</head>
+dialog::backdrop{background:rgba(0,0,0,.3)}
+input.full{width:100%;margin-bottom:8px;box-sizing:border-box}
+</style></head>
 <body>
 <header>
   <h1>语音操作台</h1>
-  <span class="pill" id="p-be">后端 检测中</span>
+  <span class="pill" id="p-be">连接中</span>
   <span class="pill" id="p-page">页面 -</span>
   <span class="pill" id="p-mode" style="margin-left:auto;cursor:pointer">设置</span>
 </header>
-<div id="feed"><div class="row"><div class="bubble">先点右上角「设置」，把后端地址填成你的语音操作台地址，就能开始干。</div></div></div>
-<footer>
-  <input id="text" placeholder="说一句或打字，回车执行" />
-  <button id="send">执行</button>
-</footer>
+<div id="feed"><div class="row"><div class="bubble">直接说话或打字。后端地址会自动从仓库读，不用填。</div></div></div>
+<footer><input id="text" placeholder="说一句，回车执行"><button id="send">执行</button></footer>
 <dialog id="cfg"><div>
-  <h3 style="margin:0 0 6px">连接后端</h3>
-  <p style="font-size:13px;color:#86868B;margin:0 0 10px">填语音操作台地址，例如 https://xxx.trycloudflare.com</p>
-  <input class="full" id="api" placeholder="https://xxx.trycloudflare.com" />
-  <h3 style="margin:14px 0 6px">模型密钥</h3>
-  <input class="full" id="llmbase" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
-  <input class="full" id="llmmodel" placeholder="qwen-plus" />
-  <input class="full" id="llmkey" type="password" placeholder="sk-..." />
+  <h3 style="margin:0 0 6px">模型密钥（阿里云百炼）</h3>
+  <p style="font-size:13px;color:#86868B;margin:0 0 10px">地址和模型已预填，只需贴 sk- 密钥。</p>
+  <input class="full" id="llmbase" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+  <input class="full" id="llmmodel" placeholder="qwen-plus">
+  <input class="full" id="llmkey" type="password" placeholder="sk-...">
   <div id="probebox" style="font-size:13px;color:#86868B;margin-top:8px"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
     <button id="cancel" style="background:#EFEFF2;color:#1D1D1F">取消</button>
@@ -48,18 +40,19 @@ input.full{width:100%;margin-bottom:8px}
   </div>
 </div></dialog>
 <script>
-const $ = s => document.querySelector(s);
-const state = { api: localStorage.getItem('vo_api') || '' };
-function base(){ if (state.api) return state.api.replace(/\/$/,''); return ''; }
-async function api(p, o){ const r = await fetch(base()+p, Object.assign({headers:{'content-type':'application/json'}}, o||{})); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
-function bubble(t, c){ const row=document.createElement('div'); row.className='row'+(c==='user'?' user':''); const b=document.createElement('div'); b.className='bubble '+(c||''); b.textContent=t; row.appendChild(b); $('#feed').appendChild(row); return b; }
-async function health(){ try{ const d=await api('/api/health'); $('#p-be').textContent='后端 在线'; $('#p-be').className='pill ok'; $('#p-page').textContent='页面 '+(d.page||'空白'); }catch(e){ $('#p-be').textContent = base()?'后端 离线':'未设后端'; $('#p-be').className='pill bad'; } }
-$('#p-mode').onclick = async () => { $('#api').value = state.api; $('#cfg').showModal(); try{ const c=await api('/api/config'); $('#llmbase').value=c.base||''; $('#llmmodel').value=c.model||''; $('#llmkey').placeholder = c.key && c.key!=='未设置' ? '已设置('+c.key+')' : 'sk-...'; }catch(e){} };
-$('#cancel').onclick = () => $('#cfg').close();
-$('#save').onclick = async () => { state.api = $('#api').value.trim(); localStorage.setItem('vo_api', state.api); const box=$('#probebox'); box.textContent='正在测密钥…'; try{ const d=await api('/api/config',{method:'POST',body:JSON.stringify({base:$('#llmbase').value.trim(),model:$('#llmmodel').value.trim(),key:$('#llmkey').value.trim(),test:true})}); box.textContent = d.probe.ok ? '✅ 密钥可用' : '❌ '+(d.probe.error||'失败'); if(d.probe.ok) setTimeout(()=>$('#cfg').close(),1200); }catch(e){ box.textContent='❌ 后端没连上：'+e.message; } };
-$('#send').onclick = async () => { const t=$('#text').value.trim(); if(!t) return; bubble(t,'user'); $('#text').value=''; try{ const r=await api('/api/say',{method:'POST',body:JSON.stringify({text:t})}); bubble(r.say||'(无回话)'); health(); }catch(e){ bubble('执行失败：'+e.message,'err'); } };
-$('#text').addEventListener('keydown', e => { if(e.key==='Enter') $('#send').click(); });
-health(); setInterval(health, 15000);
-</script>
-</body>
-</html>
+const $=s=>document.querySelector(s);
+const RAW='https://raw.githubusercontent.com/xw265498-netizen/voice-ops-console/main/tunnel.txt';
+const state={api:localStorage.getItem('vo_api')||''};
+function b(){return state.api.replace(/\/$/,'')}
+async function api(p,o){const r=await fetch(b()+p,Object.assign({headers:{'content-type':'application/json'}},o||{}));if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function bub(t,c){const row=document.createElement('div');row.className='row'+(c==='user'?' user':'');const d=document.createElement('div');d.className='bubble '+(c||'');d.textContent=t;row.appendChild(d);$('#feed').appendChild(row);row.scrollIntoView({block:'end'});return d}
+async function discover(){try{const r=await fetch(RAW+'?t='+Date.now(),{cache:'no-store'});const u=(await r.text()).trim();if(u.startsWith('https://')){if(u!==state.api){state.api=u;localStorage.setItem('vo_api',u)}return true}}catch(e){}return false}
+async function health(){if(!state.api)await discover();try{const d=await api('/api/health');$('#p-be').textContent='后端 在线';$('#p-be').className='pill ok';$('#p-page').textContent='页面 '+(d.page||'空白');return true}catch(e){$('#p-be').textContent=state.api?'后端 离线':'无后端';$('#p-be').className='pill bad';return false}}
+$('#p-mode').onclick=async()=>{$('#cfg').showModal();try{const c=await api('/api/config');$('#llmbase').value=c.base||'https://dashscope.aliyuncs.com/compatible-mode/v1';$('#llmmodel').value=c.model||'qwen-plus';$('#llmkey').placeholder=c.key&&c.key!=='未设置'?'已设置('+c.key+')':'sk-...'}catch(e){$('#llmbase').value='https://dashscope.aliyuncs.com/compatible-mode/v1';$('#llmmodel').value='qwen-plus'}};
+$('#cancel').onclick=()=>$('#cfg').close();
+$('#save').onclick=async()=>{if(!state.api)await discover();const box=$('#probebox');box.textContent='正在测…';try{const d=await api('/api/config',{method:'POST',body:JSON.stringify({base:$('#llmbase').value.trim(),model:$('#llmmodel').value.trim(),key:$('#llmkey').value.trim(),test:true})});box.textContent=d.probe&&d.probe.ok?'✅ 密钥可用':'❌ '+((d.probe&&d.probe.error)||'失败');if(d.probe&&d.probe.ok)setTimeout(()=>$('#cfg').close(),1200)}catch(e){box.textContent='❌ 后端没连上：'+e.message}};
+async function send(){const t=$('#text').value.trim();if(!t)return;bub(t,'user');$('#text').value='';const w=bub('…');try{const r=await api('/api/say',{method:'POST',body:JSON.stringify({text:t})});w.remove();bub(r.say||'(无回话)');health()}catch(e){w.remove();bub('执行失败：'+e.message,'err');discover()}}
+$('#send').onclick=send;
+$('#text').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+health();setInterval(health,20000);
+</script></body></html>
