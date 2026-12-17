@@ -1,4 +1,10 @@
-time=2026-12-17T21:35:55Z
+time=2026-12-17T21:37:32Z
 url=https://bones-beam-sequences-corps.trycloudflare.com
-health_status=000ERR
-health_body=
+--- dns
+2606:4700::6810:e784 bones-beam-sequences-corps.trycloudflare.com
+2606:4700::6810:e684 bones-beam-sequences-corps.trycloudflare.com
+--- curl health
+Internal Server Error
+status=500 dns=0.010036 conn=0.012529 tls=0.024334
+--- curl root
+root=404
