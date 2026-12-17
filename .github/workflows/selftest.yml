@@ -18,11 +18,12 @@ jobs:
           {
             echo "time=$(date -u +%FT%TZ)"
             echo "url=$U"
-            echo -n "health_status="
-            curl -s -o /tmp/h.json -w "%{http_code}" -m 25 "$U/api/health" || echo -n "ERR"
-            echo
-            echo -n "health_body="
-            cat /tmp/h.json | head -c 300
+            echo "--- dns"
+            getent hosts $(echo "$U" | sed 's|https://||') || echo dns_fail
+            echo "--- curl health"
+            curl -sS -m 30 -w '\nstatus=%{http_code} dns=%{time_namelookup} conn=%{time_connect} tls=%{time_appconnect}\n' "$U/api/health" 2>&1 | head -20
+            echo "--- curl root"
+            curl -sS -m 30 -o /dev/null -w 'root=%{http_code}\n' "$U/" 2>&1 | head -5
           } > selftest.txt
           cat selftest.txt
           git config user.name voice-ops-bot
