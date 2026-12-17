@@ -1,0 +1,56 @@
+name: serve
+on:
+  push:
+    paths:
+      - "ci/**"
+      - ".github/workflows/serve.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: voice-ops-serve
+  cancel-in-progress: false
+jobs:
+  serve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install fastapi uvicorn httpx websockets
+      - name: chrome
+        run: |
+          nohup google-chrome --headless=new --remote-debugging-port=9222 --no-sandbox --disable-dev-shm-usage --disable-gpu --user-data-dir=/tmp/ch > /tmp/ch.log 2>&1 &
+          for i in $(seq 1 20); do curl -s -m2 localhost:9222/json/version > /dev/null && echo chrome-up && break; sleep 2; done
+      - name: serve-and-publish
+        run: |
+          curl -sL -o /tmp/cf https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cf
+          cd ci
+          nohup python -m uvicorn backend:app --host 127.0.0.1 --port 8070 > /tmp/uv.log 2>&1 &
+          nohup /tmp/cf tunnel --url http://127.0.0.1:8070 --no-autoupdate > /tmp/cf.log 2>&1 &
+          U=""
+          for i in $(seq 1 60); do
+            U=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/cf.log | head -1)
+            [ -n "$U" ] && break
+            sleep 2
+          done
+          echo "tunnel=$U"
+          cd ..
+          printf '%s' "$U" > tunnel.txt
+          git config user.name voice-ops-bot
+          git config user.email bot@users.noreply.github.com
+          git add tunnel.txt
+          git commit -m "chore：更新隧道地址" || true
+          git push || true
+          for i in $(seq 1 330); do
+            sleep 60
+            curl -s -m5 http://127.0.0.1:8070/api/health > /dev/null || (cd ci && nohup python -m uvicorn backend:app --host 127.0.0.1 --port 8070 >> /tmp/uv.log 2>&1 &)
+            pgrep -f "cf tunnel" > /dev/null || nohup /tmp/cf tunnel --url http://127.0.0.1:8070 --no-autoupdate > /tmp/cf2.log 2>&1 &
+            pgrep -f "remote-debugging-port=9222" > /dev/null || nohup google-chrome --headless=new --remote-debugging-port=9222 --no-sandbox --disable-dev-shm-usage --disable-gpu --user-data-dir=/tmp/ch > /tmp/ch2.log 2>&1 &
+          done
