@@ -1,0 +1,32 @@
+name: selftest
+on:
+  push:
+    paths:
+      - ".github/workflows/selftest.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          U=$(cat tunnel.txt)
+          echo "url=$U"
+          {
+            echo "time=$(date -u +%FT%TZ)"
+            echo "url=$U"
+            echo -n "health_status="
+            curl -s -o /tmp/h.json -w "%{http_code}" -m 25 "$U/api/health" || echo -n "ERR"
+            echo
+            echo -n "health_body="
+            cat /tmp/h.json | head -c 300
+          } > selftest.txt
+          cat selftest.txt
+          git config user.name voice-ops-bot
+          git config user.email bot@users.noreply.github.com
+          git add selftest.txt
+          git commit -m "chore：隧道自测结果" || true
+          git push || true
