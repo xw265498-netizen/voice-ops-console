@@ -1,0 +1,123 @@
+name: voiceops
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  caddy:
+    <<: *restart
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDR: ${SITE_ADDR:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_DIR}/caddy:/data
+    depends_on: [voice-ops, n8n]
+
+  postgres:
+    <<: *restart
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${PG_USER:-voiceops}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DB:-voiceops}
+    volumes:
+      - ${DATA_DIR}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-voiceops} -d ${PG_DB:-voiceops}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ${DATA_DIR}/redis:/data
+    profiles: ["scale"]
+
+  n8n:
+    <<: *restart
+    image: n8nio/n8n:latest
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${PG_DB:-voiceops}
+      DB_POSTGRESDB_USER: ${PG_USER:-voiceops}
+      DB_POSTGRESDB_PASSWORD: ${PG_PASSWORD}
+      N8N_PATH: /n8n/
+      N8N_EDITOR_BASE_URL: ${PUBLIC_URL}/n8n/
+      WEBHOOK_URL: ${PUBLIC_URL}/n8n/
+      N8N_ENCRYPTION_KEY: ${N8N_KEY}
+      GENERIC_TIMEZONE: Asia/Kuala_Lumpur
+      TZ: Asia/Kuala_Lumpur
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      NODE_OPTIONS: --max-old-space-size=1536
+    volumes:
+      - ${DATA_DIR}/n8n:/home/node/.n8n
+      - ${DATA_DIR}/files:/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  n8n-worker:
+    <<: *restart
+    image: n8nio/n8n:latest
+    command: worker --concurrency=2
+    profiles: ["scale"]
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: ${PG_DB:-voiceops}
+      DB_POSTGRESDB_USER: ${PG_USER:-voiceops}
+      DB_POSTGRESDB_PASSWORD: ${PG_PASSWORD}
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis
+      N8N_ENCRYPTION_KEY: ${N8N_KEY}
+      TZ: Asia/Kuala_Lumpur
+    volumes:
+      - ${DATA_DIR}/n8n:/home/node/.n8n
+      - ${DATA_DIR}/files:/files
+    depends_on: [n8n, redis]
+
+  litellm:
+    <<: *restart
+    image: ghcr.io/berriai/litellm:main-latest
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LLM_KEY}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_KEY:-}
+    volumes:
+      - ./litellm.config.yaml:/app/config.yaml:ro
+
+  browser:
+    <<: *restart
+    image: ghcr.io/browserless/chromium:latest
+    environment:
+      CONCURRENT: "3"
+      CONNECTION_TIMEOUT: "600000"
+    shm_size: "1gb"
+
+  voice-ops:
+    <<: *restart
+    build: ../ci
+    environment:
+      CDP_ENDPOINT: http://browser:3000
+      LLM_BASE: http://litellm:4000/v1
+      LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+      LLM_KEY: ${LLM_KEY}
+      TZ: Asia/Kuala_Lumpur
+    depends_on: [browser, litellm]
+
+  qdrant:
+    <<: *restart
+    image: qdrant/qdrant:latest
+    profiles: ["full"]
+    volumes:
+      - ${DATA_DIR}/qdrant:/qdrant/storage

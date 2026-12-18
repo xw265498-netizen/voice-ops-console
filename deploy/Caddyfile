@@ -1,0 +1,24 @@
+# 有域名时把 SITE_ADDR 设成域名（自动 HTTPS），没有就是 :80 明文
+{$SITE_ADDR} {
+	encode zstd gzip
+
+	# n8n 用子路径：不剥前缀，N8N_PATH=/n8n/ 才匹配得上
+	handle /n8n/* {
+		reverse_proxy n8n:5678
+	}
+
+	# 模型网关：剥掉 /llm 前缀，litellm 收到的是 /v1/chat/completions
+	handle_path /llm/* {
+		reverse_proxy litellm:4000
+	}
+
+	# 其余全部给语音操作台
+	handle {
+		reverse_proxy voice-ops:8070
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}
